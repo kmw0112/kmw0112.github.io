@@ -1,0 +1,69 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KNOWLEDGE</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f6f9;
+  color: #17243a;
+}
+header {
+  background: #101d32;
+  color: white;
+  padding: 25px 8%;
+}
+main {
+  max-width: 900px;
+  margin: 60px auto;
+  padding: 20px;
+}
+.hero {
+  background: #101d32;
+  color: white;
+  padding: 50px 30px;
+  border-radius: 15px;
+}
+.hero h1 {
+  font-size: 38px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-top: 25px;
+}
+.item {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+}
+@media(max-width:600px) {
+  .grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+<h2>KNOWLEDGE.</h2>
+</header>
+<main>
+<section class="hero">
+<p>INDEPENDENT KNOWLEDGE ARCHIVE</p>
+<h1>지식은 공유될 때<br>더 큰 가치가 됩니다.</h1>
+<p>다양한 분야의 지식과 정보를 탐구하는 공간입니다.</p>
+</section>
+<h2>EXPLORE</h2>
+<div class="grid">
+<div class="item"><h3>과학 · 기술</h3></div>
+<div class="item"><h3>사회 · 역사</h3></div>
+<div class="item"><h3>인문 · 철학</h3></div>
+<div class="item"><h3>국제 · 경제</h3></div>
+</div>
+</main>
+</body>
+</html>
