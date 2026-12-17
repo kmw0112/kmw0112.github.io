@@ -1,2 +1,169 @@
-
-
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KNOWLEDGE.</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#17243a;--muted:#6c7788;--line:#e5e9ef;--paper:#f7f8fa;--blue:#244a78}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 Arial,"Noto Sans KR",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px max(20px,calc((100% - 980px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-size:22px;font-weight:800;letter-spacing:1px;color:var(--ink);text-decoration:none}
+.wrap{max-width:980px;margin:32px auto;padding:0 18px}
+.hero{background:#17243a;color:#fff;padding:30px;border-radius:12px;margin-bottom:22px}
+.hero small{letter-spacing:2px;color:#b8c7da}.hero h1{margin:8px 0;font-size:28px}.hero p{margin:0;color:#d6deea}
+.layout{display:grid;grid-template-columns:210px 1fr;gap:18px}
+aside,.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+nav button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:11px;border-radius:7px;color:var(--ink);cursor:pointer}
+nav button.active,nav button:hover{background:#edf2f8;color:var(--blue);font-weight:700}
+button,.btn{border:0;border-radius:7px;background:var(--blue);color:white;padding:9px 13px;cursor:pointer;font-weight:600}
+button.secondary{background:#edf1f6;color:var(--ink)}button.danger{background:#a53b3b}
+input,textarea,select{width:100%;padding:11px;border:1px solid #d9dfe7;border-radius:7px;font:inherit;margin:5px 0 12px;background:white}
+textarea{min-height:130px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.muted{color:var(--muted);font-size:13px}.post{padding:16px 0;border-bottom:1px solid var(--line);cursor:pointer}.post:last-child{border:0}
+.post h3{margin:4px 0;font-size:18px}.post:hover h3{color:var(--blue)}
+.hidden{display:none!important}.auth{max-width:420px;margin:0 auto}.auth h2{margin-top:0}
+#detailContent{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 0}
+.comment{border-top:1px solid var(--line);padding:12px 0}.topgap{margin-top:16px}
+@media(max-width:680px){.layout{grid-template-columns:1fr}.hero{padding:22px}.hero h1{font-size:24px}header{padding:14px 18px}.wrap{margin:20px auto}}
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="#" id="homeLink">KNOWLEDGE.</a>
+<div class="row"><span id="userLabel" class="muted">로그인되지 않음</span><button id="authOpen" class="secondary">로그인</button><button id="logoutBtn" class="secondary hidden">로그아웃</button></div>
+</header>
+<main class="wrap">
+<section class="hero"><small>INDEPENDENT KNOWLEDGE ARCHIVE</small><h1>생각을 나누고 지식을 쌓다.</h1><p>과학부터 사회, 인문, 국제 이슈까지 자유롭게 토론하는 공간입니다.</p></section>
+<section id="authPanel" class="panel auth hidden">
+<h2>회원가입 / 로그인</h2>
+<label>이메일</label><input id="email" type="email" placeholder="이메일 주소">
+<label>비밀번호</label><input id="password" type="password" placeholder="비밀번호 (6자 이상)">
+<div class="row"><button id="signupBtn">회원가입</button><button id="loginBtn" class="secondary">로그인</button><button id="authClose" class="secondary">닫기</button></div>
+<p class="muted">회원가입 후 이메일 확인이 필요할 수 있습니다.</p>
+<p id="authMessage" class="muted"></p>
+</section>
+<section id="boardView">
+<div class="layout topgap">
+<aside><strong>게시판</strong><nav id="categoryNav">
+<button class="active" data-cat="전체">전체 글</button>
+<button data-cat="과학·기술">과학·기술</button>
+<button data-cat="사회·역사">사회·역사</button>
+<button data-cat="인문·철학">인문·철학</button>
+<button data-cat="국제·경제">국제·경제</button>
+</nav></aside>
+<section class="panel">
+<div class="row between"><h2 id="listTitle" style="margin:0">전체 글</h2><button id="writeOpen">글쓰기</button></div>
+<div id="postList" class="topgap">게시글을 불러오는 중...</div>
+</section></div></section>
+<section id="writeView" class="panel hidden topgap">
+<div class="row between"><h2 style="margin:0">새 글 작성</h2><button id="writeClose" class="secondary">닫기</button></div>
+<label>게시판</label><select id="writeCategory"><option>과학·기술</option><option>사회·역사</option><option>인문·철학</option><option>국제·경제</option></select>
+<label>제목</label><input id="writeTitle" maxlength="100" placeholder="제목을 입력하세요">
+<label>내용</label><textarea id="writeContent" maxlength="10000" placeholder="내용을 입력하세요"></textarea>
+<button id="publishBtn">게시하기</button><p id="writeMessage" class="muted"></p>
+</section>
+<section id="detailView" class="panel hidden topgap">
+<button id="backBtn" class="secondary">← 목록으로</button>
+<div class="muted topgap" id="detailMeta"></div><h2 id="detailTitle"></h2><div id="detailContent"></div>
+<div class="row" id="ownerActions"></div>
+<hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+<h3>댓글</h3><div id="commentList"></div>
+<div id="commentForm"><textarea id="commentText" maxlength="2000" placeholder="댓글을 입력하세요"></textarea><button id="commentBtn">댓글 등록</button><p id="commentMessage" class="muted"></p></div>
+</section>
+</main>
+<script>
+const SUPABASE_URL = "https://rndrzpamjweusxjbswrs.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4Cv07k-W0lhLF2uG6MahVQ_SkRf-4kt";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = id => document.getElementById(id);
+let currentUser = null, category = "전체", currentPost = null;
+const show = id => $(id).classList.remove("hidden");
+const hide = id => $(id).classList.add("hidden");
+function message(id, text){$(id).textContent=text}
+function dateText(s){return new Date(s).toLocaleString("ko-KR")}
+async function refreshUser(){
+ const {data:{user}} = await db.auth.getUser(); currentUser=user;
+ $("userLabel").textContent=user ? (user.email || "로그인됨") : "로그인되지 않음";
+ $("authOpen").classList.toggle("hidden",!!user); $("logoutBtn").classList.toggle("hidden",!user);
+}
+async function loadPosts(){
+ $("listTitle").textContent=category==="전체"?"전체 글":category;
+ let q=db.from("posts").select("id,title,content,category,created_at,user_id").order("created_at",{ascending:false}).limit(100);
+ if(category!=="전체") q=q.eq("category",category);
+ const {data,error}=await q;
+ if(error){$("postList").textContent="게시글을 불러오지 못했습니다: "+error.message;return}
+ $("postList").innerHTML="";
+ if(!data.length){$("postList").textContent="아직 게시글이 없습니다. 첫 글을 작성해 보세요.";return}
+ data.forEach(p=>{
+  const el=document.createElement("article");el.className="post";
+  const h=document.createElement("h3");h.textContent=p.title;
+  const meta=document.createElement("div");meta.className="muted";meta.textContent=p.category+" · "+dateText(p.created_at);
+  const excerpt=document.createElement("div");excerpt.className="muted";excerpt.textContent=p.content.slice(0,110)+(p.content.length>110?"…":"");
+  el.append(h,meta,excerpt);el.addEventListener("click",()=>openPost(p.id));$("postList").append(el);
+ });
+}
+async function openPost(id){
+ const {data:p,error}=await db.from("posts").select("*").eq("id",id).single();
+ if(error){alert("글을 불러오지 못했습니다.");return}
+ currentPost=p;hide("boardView");hide("writeView");show("detailView");
+ $("detailMeta").textContent=p.category+" · "+dateText(p.created_at);
+ $("detailTitle").textContent=p.title;$("detailContent").textContent=p.content;
+ $("ownerActions").innerHTML="";
+ if(currentUser && currentUser.id===p.user_id){
+  const del=document.createElement("button");del.className="danger";del.textContent="글 삭제";del.onclick=deletePost;
+  $("ownerActions").append(del);
+ }
+ await loadComments();
+}
+async function loadComments(){
+ const {data,error}=await db.from("comments").select("*").eq("post_id",currentPost.id).order("created_at");
+ $("commentList").innerHTML="";
+ if(error){$("commentList").textContent="댓글을 불러오지 못했습니다.";return}
+ if(!data.length){$("commentList").textContent="첫 댓글을 남겨보세요.";return}
+ data.forEach(c=>{
+  const d=document.createElement("div");d.className="comment";
+  const body=document.createElement("div");body.textContent=c.content;
+  const meta=document.createElement("div");meta.className="muted";meta.textContent=dateText(c.created_at);
+  d.append(body,meta);
+  if(currentUser && currentUser.id===c.user_id){const b=document.createElement("button");b.className="secondary";b.textContent="삭제";b.onclick=async()=>{const r=await db.from("comments").delete().eq("id",c.id);if(r.error)alert(r.error.message);else loadComments()};d.append(b)}
+  $("commentList").append(d);
+ });
+}
+async function deletePost(){
+ if(!confirm("이 게시글을 삭제할까요?"))return;
+ const {error}=await db.from("posts").delete().eq("id",currentPost.id);
+ if(error){alert(error.message);return}
+ currentPost=null;hide("detailView");show("boardView");loadPosts();
+}
+$("authOpen").onclick=()=>{show("authPanel");message("authMessage","")};
+$("authClose").onclick=()=>hide("authPanel");
+$("signupBtn").onclick=async()=>{const {error}=await db.auth.signUp({email:$("email").value,password:$("password").value});message("authMessage",error?error.message:"가입 요청 완료! 이메일 확인이 필요할 수 있습니다.")};
+$("loginBtn").onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});message("authMessage",error?error.message:"로그인되었습니다.");if(!error){hide("authPanel");await refreshUser()}};
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();await refreshUser();loadPosts()};
+$("categoryNav").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("categoryNav").querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");category=b.dataset.cat;loadPosts()});
+$("writeOpen").onclick=()=>{if(!currentUser){show("authPanel");message("authMessage","글쓰기는 로그인 후 이용할 수 있습니다.");return}hide("boardView");show("writeView");$("writeCategory").value=category==="전체"?"과학·기술":category};
+$("writeClose").onclick=()=>{hide("writeView");show("boardView")};
+$("publishBtn").onclick=async()=>{
+ const title=$("writeTitle").value.trim(),content=$("writeContent").value.trim(),cat=$("writeCategory").value;
+ if(!title||!content){message("writeMessage","제목과 내용을 입력해 주세요.");return}
+ const {error}=await db.from("posts").insert({title,content,category:cat,user_id:currentUser.id});
+ if(error){message("writeMessage",error.message);return}
+ $("writeTitle").value="";$("writeContent").value="";hide("writeView");show("boardView");category=cat;
+ $("categoryNav").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.cat===cat));loadPosts();
+};
+$("backBtn").onclick=()=>{hide("detailView");show("boardView");loadPosts()};
+$("commentBtn").onclick=async()=>{
+ if(!currentUser){show("authPanel");message("authMessage","댓글은 로그인 후 작성할 수 있습니다.");return}
+ const content=$("commentText").value.trim();if(!content)return;
+ const {error}=await db.from("comments").insert({post_id:currentPost.id,user_id:currentUser.id,content});
+ if(error){message("commentMessage",error.message);return}
+ $("commentText").value="";message("commentMessage","등록되었습니다.");loadComments();
+};
+$("homeLink").onclick=e=>{e.preventDefault();hide("detailView");hide("writeView");show("boardView");category="전체";loadPosts()};
+db.auth.onAuthStateChange(async()=>{await refreshUser();if(currentPost)loadComments()});
+(async()=>{await refreshUser();await loadPosts()})();
+</script>
+</body></html>
