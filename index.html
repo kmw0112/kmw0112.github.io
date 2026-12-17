@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Thinking.</title>
+<title>KNOWLEDGE.</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--ink:#17243a;--muted:#6c7788;--line:#e5e9ef;--paper:#f7f8fa;--blue:#244a78}
@@ -144,7 +144,7 @@ $("signupBtn").onclick=async()=>{const {error}=await db.auth.signUp({email:$("em
 $("loginBtn").onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$("email").value,password:$("password").value});message("authMessage",error?error.message:"로그인되었습니다.");if(!error){hide("authPanel");await refreshUser()}};
 $("logoutBtn").onclick=async()=>{await db.auth.signOut();await refreshUser();loadPosts()};
 $("categoryNav").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("categoryNav").querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");category=b.dataset.cat;loadPosts()});
-$("writeOpen").onclick=()=>{if(!currentUser){show("authPanel");message("authMessage","글쓰기는 로그인 후 이용할 수 있습니다.");return}hide("boardView");show("writeView");$("writeCategory").value=category==="전체"?"과학·기술":category};
+$("writeOpen").onclick=()=>{location.href="write.html?category="+encodeURIComponent(category==="전체"?"과학·기술":category)};
 $("writeClose").onclick=()=>{hide("writeView");show("boardView")};
 $("publishBtn").onclick=async()=>{
  const title=$("writeTitle").value.trim(),content=$("writeContent").value.trim(),cat=$("writeCategory").value;
