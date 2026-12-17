@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>프로필 | KNOWLEDGE.</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f5f5f5;--paper:#fff;--ink:#111;--muted:#777;--line:#e7e7e7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Noto Sans KR",sans-serif}
+header{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 max(22px,calc((100% - 900px)/2))}
+.logo{font-size:21px;font-weight:800;letter-spacing:1.3px;color:#111;text-decoration:none}main{max-width:900px;margin:38px auto;padding:0 20px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:25px;margin-bottom:18px}h1{margin:0 0 18px;letter-spacing:-1px}
+label{display:block;font-size:13px;font-weight:650;margin:13px 0 5px}input,textarea,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;font:inherit}textarea{min-height:90px}
+button{border:1px solid #111;border-radius:9px;background:#111;color:white;padding:9px 14px;font:inherit;font-weight:650;cursor:pointer}button.secondary{background:#fff;color:#111;border-color:#ddd}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.muted{color:#777;font-size:13px}.hidden{display:none!important}
+.avatar{width:88px;height:88px;border-radius:50%;object-fit:cover;background:#eee;border:1px solid #ddd}.post{padding:14px 0;border-bottom:1px solid #eee}.post:last-child{border:0}
+.member{display:grid;grid-template-columns:1fr auto;gap:12px;padding:12px 0;border-bottom:1px solid #eee;align-items:center}
+@media(max-width:600px){main{margin:20px auto}.panel{padding:18px}.member{grid-template-columns:1fr}}
+</style></head><body><header><a class="logo" href="index.html">KNOWLEDGE.</a></header>
+<main>
+<section class="panel"><h1>프로필</h1><div class="row"><img id="avatar" class="avatar" alt="프로필 사진"><div><strong id="displayName">회원</strong><div class="muted" id="roleLabel">USER</div><div class="muted" id="emailLabel"></div></div></div>
+<label>프로필 사진</label><input id="avatarFile" type="file" accept="image/*">
+<label>닉네임</label><input id="nickname" maxlength="20">
+<label>자기소개</label><textarea id="bio" maxlength="300" placeholder="나를 소개해 보세요."></textarea>
+<div class="row" style="margin-top:15px"><button id="saveBtn">프로필 저장</button><button class="secondary" onclick="location.href='index.html'">게시판으로</button></div><p id="message" class="muted"></p></section>
+<section class="panel"><h2>작성한 글</h2><div id="myPosts" class="muted">불러오는 중...</div></section>
+<section id="rolePanel" class="panel hidden"><h2>회원 권한 관리</h2><p class="muted">OWNER만 회원의 역할을 변경할 수 있습니다.</p><div id="members"></div></section>
+</main>
+<script>
+const SUPABASE_URL="https://rndrzpamjweusxjbswrs.supabase.co",SUPABASE_PUBLISHABLE_KEY="sb_publishable_4Cv07k-W0lhLF2uG6MahVQ_SkRf-4kt";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY),$=id=>document.getElementById(id);let user=null,profile=null;
+function say(t){$("message").textContent=t}
+async function init(){
+ const {data:{user:u}}=await db.auth.getUser();user=u;if(!user){location.href="index.html";return;}
+ const {data:p,error}=await db.from("profiles").select("*").eq("id",user.id).single();if(error){say(error.message);return;}profile=p;
+ $("displayName").textContent=p.nickname;$("roleLabel").textContent=p.role;$("emailLabel").textContent=user.email||"";
+ $("nickname").value=p.nickname;$("bio").value=p.bio||"";$("avatar").src=p.avatar_url||"";
+ loadMyPosts();if(p.role==="OWNER"){ $("rolePanel").classList.remove("hidden");loadMembers(); }
+}
+async function loadMyPosts(){
+ const {data,error}=await db.from("posts").select("id,title,category,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
+ $("myPosts").innerHTML="";if(error){$("myPosts").textContent=error.message;return;}if(!data?.length){$("myPosts").textContent="아직 작성한 글이 없습니다.";return;}
+ data.forEach(p=>{const d=document.createElement("div");d.className="post";const a=document.createElement("a");a.href="index.html";a.textContent=p.title;const m=document.createElement("div");m.className="muted";m.textContent=p.category+" · "+new Date(p.created_at).toLocaleString("ko-KR");d.append(a,m);$("myPosts").append(d);});
+}
+$("saveBtn").onclick=async()=>{
+ const nickname=$("nickname").value.trim(),bio=$("bio").value.trim();if(nickname.length<2||nickname.length>20){say("닉네임은 2~20자로 입력해 주세요.");return;}
+ const {data:dup,error:de}=await db.from("profiles").select("id").ilike("nickname",nickname).neq("id",user.id).limit(1);if(de){say(de.message);return;}if(dup?.length){say("이미 사용 중인 닉네임입니다.");return;}
+ let avatar_url=profile.avatar_url;
+ const file=$("avatarFile").files[0];if(file){if(file.size>3*1024*1024){say("사진은 3MB 이하로 선택해 주세요.");return;}const ext=(file.name.split(".").pop()||"jpg").toLowerCase(),path=user.id+"/avatar-"+Date.now()+"."+ext;
+ const {error:up}=await db.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type});if(up){say("사진 업로드 실패: "+up.message);return;}avatar_url=db.storage.from("avatars").getPublicUrl(path).data.publicUrl;}
+ const {error}=await db.from("profiles").update({nickname,bio,avatar_url}).eq("id",user.id);if(error){say(error.message);return;}
+ profile={...profile,nickname,bio,avatar_url};$("displayName").textContent=nickname;$("avatar").src=avatar_url||"";say("프로필이 저장되었습니다.");
+};
+async function loadMembers(){
+ const {data,error}=await db.from("profiles").select("id,nickname,role").order("created_at",{ascending:true});if(error){$("members").textContent=error.message;return;}
+ $("members").innerHTML="";data.forEach(m=>{const d=document.createElement("div");d.className="member";const info=document.createElement("div");info.innerHTML="";const n=document.createElement("strong");n.textContent=m.nickname;const r=document.createElement("div");r.className="muted";r.textContent=m.role;info.append(n,r);d.append(info);
+ if(m.id!==user.id){const s=document.createElement("select");["USER","ADMIN","OWNER"].forEach(role=>{const o=document.createElement("option");o.value=role;o.textContent=role;s.append(o);});s.value=m.role;const b=document.createElement("button");b.textContent="변경";b.onclick=async()=>{if(!confirm(m.nickname+"의 권한을 "+s.value+"(으)로 변경할까요?"))return;const {error}=await db.from("profiles").update({role:s.value}).eq("id",m.id);if(error)alert(error.message);else{alert("권한이 변경되었습니다.");loadMembers();}};d.append(s,b);}
+ $("members").append(d);});
+}
+init();
+</script></body></html>
